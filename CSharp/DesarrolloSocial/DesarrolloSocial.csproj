@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>runtime</AppHostRelativeDotNet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="logo-guamini.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="logo-guamini.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../SQL/desarrollo_social.sql" LogicalName="EsquemaInicial.sql" />
+    <EmbeddedResource Include="../../SQL/CrearUsuariosDemo.sql" LogicalName="CrearUsuariosDemo.sql" />
+    <EmbeddedResource Include="../../SQL/CargarDatosDemo.sql" LogicalName="CargarDatosDemo.sql" />
+  </ItemGroup>
+
+</Project>
