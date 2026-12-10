@@ -224,6 +224,10 @@ namespace DesarrolloSocial.Vistas
                     EstilizarEncabezado(encabezado);
                     break;
 
+                case Label aviso when aviso.Name == AvisosCamposBeneficiario.NombreEtiqueta:
+                    aviso.ForeColor = oscuro ? Color.LightCoral : Color.Firebrick;
+                    break;
+
                 case Label etiqueta when etiqueta.Parent is not Panel padre ||
                                          !EsEncabezado(padre):
                     etiqueta.ForeColor = TextoPrincipal;

@@ -16,7 +16,7 @@ namespace DesarrolloSocial.Vistas
         public FrmCrearBeneficiario()
         {
             Text = "Crear beneficiario";
-            ClientSize = new Size(520, 445);
+            ClientSize = new Size(520, 500);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -28,18 +28,27 @@ namespace DesarrolloSocial.Vistas
                 Dock = DockStyle.Fill,
                 Padding = new Padding(22),
                 ColumnCount = 2,
-                RowCount = 10
+                RowCount = 9
             };
             tabla.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 128));
             tabla.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-            void Campo(string texto, Control control, int fila)
+            var avisos = new AvisosCamposBeneficiario();
+            void Campo(string texto, Control control, int fila, string? propiedad = null)
             {
-                tabla.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-                tabla.Controls.Add(new Label { Text = texto, AutoSize = true, Anchor = AnchorStyles.Left }, 0, fila);
-                control.Dock = DockStyle.Fill;
-                control.TabIndex = fila;
-                tabla.Controls.Add(control, 1, fila);
+                tabla.RowStyles.Add(new RowStyle(SizeType.Absolute, propiedad is null ? 36 : 51));
+                tabla.Controls.Add(new Label { Text = texto, AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Left }, 0, fila);
+                var celda = new Panel { Dock = DockStyle.Fill, TabIndex = fila, TabStop = false };
+                control.Dock = propiedad is null ? DockStyle.Fill : DockStyle.Top;
+                celda.Controls.Add(control);
+                if (propiedad is not null)
+                {
+                    var aviso = avisos.Asociar(propiedad, control);
+                    aviso.Dock = DockStyle.Bottom;
+                    aviso.Height = 17;
+                    celda.Controls.Add(aviso);
+                }
+                tabla.Controls.Add(celda, 1, fila);
             }
             var dni = new TextBox { MaxLength = 20, PlaceholderText = "Hasta 8 dígitos" };
             var nombre = new TextBox { MaxLength = 100 };
@@ -50,7 +59,7 @@ namespace DesarrolloSocial.Vistas
                 DisplayMember = nameof(Localidad.Nombre)
             };
             var domicilio = new TextBox { MaxLength = 150 };
-            var telefono = new TextBox { MaxLength = 30, PlaceholderText = "Solo dígitos, sin +54 9" };
+            var telefono = new TextBox { MaxLength = 30, PlaceholderText = "Solo dígitos" };
             var correo = new TextBox { MaxLength = 254 };
             byte[]? foto = null;
             var btnFoto = new Button { Text = "Adjuntar foto carnet" };
@@ -62,13 +71,13 @@ namespace DesarrolloSocial.Vistas
                     btnFoto.Text = "Foto adjunta · cambiar";
                 }
             };
-            Campo("DNI", dni, 0);
-            Campo("Nombre", nombre, 1);
-            Campo("Apellido", apellido, 2);
-            Campo("Localidad", localidad, 3);
-            Campo("Domicilio", domicilio, 4);
-            Campo("Teléfono", telefono, 5);
-            Campo("Correo", correo, 6);
+            Campo("DNI", dni, 0, nameof(Beneficiario.Dni));
+            Campo("Nombre", nombre, 1, nameof(Beneficiario.Nombre));
+            Campo("Apellido", apellido, 2, nameof(Beneficiario.Apellido));
+            Campo("Localidad", localidad, 3, nameof(Beneficiario.Localidad));
+            Campo("Domicilio", domicilio, 4, nameof(Beneficiario.Domicilio));
+            Campo("Teléfono", telefono, 5, nameof(Beneficiario.Telefono));
+            Campo("Correo", correo, 6, nameof(Beneficiario.CorreoElectronico));
             Campo("Foto opcional", btnFoto, 7);
 
             var guardar = new Button { Text = "Crear beneficiario", Enabled = false };
@@ -108,22 +117,8 @@ namespace DesarrolloSocial.Vistas
                     CorreoElectronico = correo.Text.Trim(),
                     Foto = foto
                 };
-                if (ValidacionBeneficiario.Revisar(persona) is { } error)
-                {
-                    AvisoVisual.Mostrar(this, "Revisá los datos", error.Mensaje);
-                    Control campo = error.Campo switch
-                    {
-                        nameof(persona.Dni) => dni,
-                        nameof(persona.Nombre) => nombre,
-                        nameof(persona.Apellido) => apellido,
-                        nameof(persona.Localidad) => localidad,
-                        nameof(persona.Domicilio) => domicilio,
-                        nameof(persona.Telefono) => telefono,
-                        _ => correo
-                    };
-                    campo.Focus();
+                if (avisos.Mostrar(ValidacionBeneficiario.Revisar(persona)))
                     return;
-                }
                 if (!AvisoVisual.Mostrar(this, "Confirmar DNI",
                     $"Verificá que el DNI {persona.Dni} corresponda a {persona.Nombre} {persona.Apellido}.", true))
                 {

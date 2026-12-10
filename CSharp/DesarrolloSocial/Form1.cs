@@ -187,29 +187,46 @@ namespace DesarrolloSocial
 
             var lblDni = AgregarEtiqueta(campos, "DNI", 24);
             var txtDni = CrearCampo(campos, 24, 20);
-            var txtNombre = AgregarCampo(campos, "Nombre", 74, 100);
-            var txtApellido = AgregarCampo(campos, "Apellido", 124, 100);
+            var txtNombre = AgregarCampo(campos, "Nombre", 88, 100);
+            var txtApellido = AgregarCampo(campos, "Apellido", 152, 100);
 
-            AgregarEtiqueta(campos, "Localidad", 174);
+            AgregarEtiqueta(campos, "Localidad", 216);
 
             var cmbLocalidad = new ComboBox
             {
-                Location = new Point(14, 193),
+                Location = new Point(14, 235),
                 Width = 220,
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 DisplayMember = nameof(Localidad.Nombre),
                 ValueMember = nameof(Localidad.Id)
             };
 
-            var txtDomicilio = AgregarCampo(campos, "Domicilio", 230, 150);
-            var txtTelefono = AgregarCampo(campos, "Teléfono", 280, 30);
-            var txtCorreo = AgregarCampo(campos, "Correo electrónico", 330, 254);
+            var txtDomicilio = AgregarCampo(campos, "Domicilio", 280, 150);
+            var txtTelefono = AgregarCampo(campos, "Teléfono", 344, 30);
+            var txtCorreo = AgregarCampo(campos, "Correo electrónico", 408, 254);
             txtDni.PlaceholderText = "Hasta 8 dígitos";
-            txtTelefono.PlaceholderText = "Solo dígitos, sin +54 9";
+            txtTelefono.PlaceholderText = "Solo dígitos";
+
+            var avisos = new AvisosCamposBeneficiario();
+            foreach (var (nombre, campo) in new (string, Control)[]
+            {
+                (nameof(Beneficiario.Dni), txtDni),
+                (nameof(Beneficiario.Nombre), txtNombre),
+                (nameof(Beneficiario.Apellido), txtApellido),
+                (nameof(Beneficiario.Localidad), cmbLocalidad),
+                (nameof(Beneficiario.Domicilio), txtDomicilio),
+                (nameof(Beneficiario.Telefono), txtTelefono),
+                (nameof(Beneficiario.CorreoElectronico), txtCorreo)
+            })
+            {
+                var aviso = avisos.Asociar(nombre, campo);
+                aviso.SetBounds(campo.Left, campo.Bottom + 1, 248, 17);
+                campos.Controls.Add(aviso);
+            }
 
             byte[]? fotoEnEdicion = null;
             var btnFoto = CrearBoton("Adjuntar foto carnet", 175);
-            btnFoto.Location = new Point(14, 381);
+            btnFoto.Location = new Point(14, 474);
             btnFoto.Click += (sender, e) =>
             {
                 if (FrmCrearBeneficiario.ElegirFoto(this) is byte[] foto)
@@ -220,15 +237,15 @@ namespace DesarrolloSocial
             };
 
             var btnEliminarPersona = CrearBoton("Eliminar registro", 175);
-            btnEliminarPersona.Location = new Point(14, 465);
+            btnEliminarPersona.Location = new Point(14, 562);
 
             var btnGuardar = CrearBoton("Aplicar cambios", 110);
-            btnGuardar.Location = new Point(14, 425);
+            btnGuardar.Location = new Point(14, 518);
 
             var btnCancelar = new Button
             {
                 Text = "Cancelar",
-                Location = new Point(134, 425),
+                Location = new Point(134, 518),
                 Size = new Size(95, 34)
             };
 
@@ -367,6 +384,7 @@ namespace DesarrolloSocial
 
             void AbrirPanel(Beneficiario? persona)
             {
+                avisos.Limpiar();
                 personaEnEdicion = persona;
                 fotoEnEdicion = persona?.Foto;
                 btnFoto.Text = fotoEnEdicion is null ? "Adjuntar foto carnet" : "Cambiar foto carnet";
@@ -527,22 +545,8 @@ namespace DesarrolloSocial
                     CorreoElectronico = txtCorreo.Text.Trim(),
                     Foto = fotoEnEdicion
                 };
-                if (ValidacionBeneficiario.Revisar(persona, sePuedeCambiarDni) is { } error)
-                {
-                    AvisoVisual.Mostrar(this, "Revisá los datos", error.Mensaje);
-                    Control campo = error.Campo switch
-                    {
-                        nameof(persona.Dni) => txtDni,
-                        nameof(persona.Nombre) => txtNombre,
-                        nameof(persona.Apellido) => txtApellido,
-                        nameof(persona.Localidad) => cmbLocalidad,
-                        nameof(persona.Domicilio) => txtDomicilio,
-                        nameof(persona.Telefono) => txtTelefono,
-                        _ => txtCorreo
-                    };
-                    campo.Focus();
+                if (avisos.Mostrar(ValidacionBeneficiario.Revisar(persona, sePuedeCambiarDni)))
                     return;
-                }
 
                 panel.Enabled = false;
                 grilla.Enabled = false;
