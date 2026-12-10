@@ -1,11 +1,10 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
-using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using DesarrolloSocial.Datos;
-using MySqlConnector;
+using DesarrolloSocial.Modelos;
 
 namespace DesarrolloSocial.Vistas
 {
@@ -16,8 +15,7 @@ namespace DesarrolloSocial.Vistas
 
         private Bitmap? logo;
 
-        public string UsuarioAutenticado { get; private set; } = string.Empty;
-        public string RolAutenticado { get; private set; } = string.Empty;
+        internal SesionUsuario? Sesion { get; private set; }
 
         public FrmLogin(string? perfil = null)
         {
@@ -146,28 +144,27 @@ namespace DesarrolloSocial.Vistas
 
                 try
                 {
-                    string? rol = await VerificarCuentaAsync(usuario, contrasena);
+                    SesionUsuario? sesion = await UsuariosRepositorio.AutenticarAsync(usuario, contrasena);
 
                     if (IsDisposed || DialogResult == DialogResult.Cancel)
                     {
                         return;
                     }
 
-                    if (rol is null)
+                    if (sesion is null)
                     {
                         lblMensaje.Text = "Usuario o contraseña incorrectos.";
                         return;
                     }
 
-                    if (perfil is not null && rol != perfil)
+                    if (perfil is not null && sesion.Rol != perfil)
                     {
                         lblMensaje.Text =
-                            $"La cuenta es de {rol}. Apretá Volver y elegí ese perfil.";
+                            $"La cuenta es de {sesion.Rol}. Apretá Volver y elegí ese perfil.";
                         return;
                     }
 
-                    UsuarioAutenticado = usuario;
-                    RolAutenticado = rol;
+                    Sesion = sesion;
                     DialogResult = DialogResult.OK;
                 }
                 catch (Exception)
@@ -290,49 +287,5 @@ namespace DesarrolloSocial.Vistas
             }
         }
 
-        private static async Task<string?> VerificarCuentaAsync(
-            string usuario, string contrasena)
-        {
-            using var conexion = BeneficiarioRepositorio.CrearConexion();
-            await conexion.OpenAsync();
-
-            const string sql = @"
-                SELECT rol, sal, hash_contrasena
-                FROM usuarios
-                WHERE nombre_usuario = @usuario
-                  AND activo = 1
-                  AND rol IN ('Empleado', 'Administrador')
-                LIMIT 1";
-
-            using var comando = new MySqlCommand(sql, conexion);
-            comando.Parameters.AddWithValue("@usuario", usuario);
-
-            using var lector = await comando.ExecuteReaderAsync();
-
-            if (!await lector.ReadAsync())
-            {
-                return null;
-            }
-
-            string rol = lector.GetString(0);
-            byte[] sal = lector.GetFieldValue<byte[]>(1);
-            byte[] hashGuardado = lector.GetFieldValue<byte[]>(2);
-
-            byte[] hashIngresado = await Task.Run(() => CalcularHash(contrasena, sal));
-
-            try
-            {
-                return CryptographicOperations.FixedTimeEquals(hashIngresado, hashGuardado)
-                    ? rol
-                    : null;
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(hashIngresado);
-            }
-        }
-
-        internal static byte[] CalcularHash(string contrasena, byte[] sal) =>
-            Rfc2898DeriveBytes.Pbkdf2(contrasena, sal, 600000, HashAlgorithmName.SHA256, 32);
     }
 }

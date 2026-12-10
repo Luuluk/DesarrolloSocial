@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -6,25 +6,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using DesarrolloSocial.Datos;
 using DesarrolloSocial.Modelos;
-using MySqlConnector;
 
 namespace DesarrolloSocial.Vistas
 {
     internal class FrmSolicitudes : Form
     {
-        private sealed record FilaSolicitud(
-            int Id,
-            DateTime Fecha,
-            string Apellido,
-            string Nombre,
-            string Dni,
-            string Localidad,
-            string TipoAyuda,
-            int TipoAyudaId,
-            string Descripcion,
-            string Estado,
-            Beneficiario Beneficiario);
-
         private readonly BeneficiarioRepositorio repositorio = new();
 
         private readonly ComboBox cmbEstado = new()
@@ -173,6 +159,8 @@ namespace DesarrolloSocial.Vistas
             contenido.Controls.Add(filtros, 0, 0);
             contenido.Controls.Add(acciones, 0, 1);
             contenido.Controls.Add(grilla, 0, 2);
+            grilla.StandardTab = true;
+            NavegacionTeclado.Ordenar(filtros, acciones, grilla);
             Controls.Add(contenido);
 
             Shown += async (sender, e) => await CargarAsync();
@@ -247,7 +235,7 @@ namespace DesarrolloSocial.Vistas
                 int localidadId = (cmbLocalidad.SelectedItem as Localidad)?.Id ?? 0;
                 int tipoId = (cmbTipo.SelectedItem as TipoAyuda)?.Id ?? 0;
 
-                var filas = await ConsultarAsync(
+                var filas = await ConsultasRepositorio.LeerSolicitudesAsync(
                     estado, localidadId, tipoId, inicio, fin?.AddDays(1));
 
                 if (!IsDisposed)
@@ -468,74 +456,6 @@ namespace DesarrolloSocial.Vistas
             }
 
             await CargarAsync();
-        }
-
-        private static async Task<List<FilaSolicitud>> ConsultarAsync(
-            string? estado, int localidadId, int tipoId,
-            DateTime? desde, DateTime? hastaExclusiva)
-        {
-            using var conexion = DesarrolloSocial.Datos.BeneficiarioRepositorio.CrearConexion();
-            await conexion.OpenAsync();
-
-            const string sql = @"
-                SELECT s.id, s.fecha, b.id, b.apellido, b.nombre, b.dni,
-                       b.localidad_id, COALESCE(l.nombre, 'Sin asignar'),
-                       t.nombre, s.descripcion, s.estado, b.domicilio, b.telefono, b.correo_electronico, s.tipo_ayuda_id, b.foto
-                FROM solicitudes AS s
-                INNER JOIN beneficiarios AS b ON b.id = s.beneficiario_id
-                INNER JOIN tipos_ayuda AS t ON t.id = s.tipo_ayuda_id
-                LEFT JOIN localidades AS l ON l.id = b.localidad_id
-                WHERE (@estado IS NULL OR s.estado = @estado)
-                  AND (@localidadId = 0
-                       OR b.localidad_id = @localidadId
-                       OR (@localidadId = -1 AND b.localidad_id IS NULL))
-                  AND (@tipoId = 0 OR s.tipo_ayuda_id = @tipoId)
-                  AND (@desde IS NULL OR s.fecha >= @desde)
-                  AND (@hastaExclusiva IS NULL OR s.fecha < @hastaExclusiva)
-                ORDER BY s.fecha DESC, s.id DESC";
-
-            using var comando = new MySqlCommand(sql, conexion);
-            comando.Parameters.AddWithValue("@estado", (object?)estado ?? DBNull.Value);
-            comando.Parameters.AddWithValue("@localidadId", localidadId);
-            comando.Parameters.AddWithValue("@tipoId", tipoId);
-            comando.Parameters.AddWithValue("@desde", (object?)desde ?? DBNull.Value);
-            comando.Parameters.AddWithValue(
-                "@hastaExclusiva", (object?)hastaExclusiva ?? DBNull.Value);
-
-            var filas = new List<FilaSolicitud>();
-            using var lector = await comando.ExecuteReaderAsync();
-
-            while (await lector.ReadAsync())
-            {
-                var beneficiario = new Beneficiario
-                {
-                    Id = lector.GetInt32(2),
-                    Apellido = lector.GetString(3),
-                    Nombre = lector.GetString(4),
-                    Dni = lector.GetString(5),
-                    LocalidadId = lector.IsDBNull(6) ? null : lector.GetInt32(6),
-                    Localidad = lector.GetString(7),
-                    Domicilio = lector.IsDBNull(11) ? string.Empty : lector.GetString(11),
-                    Telefono = lector.IsDBNull(12) ? string.Empty : lector.GetString(12),
-                    CorreoElectronico = lector.IsDBNull(13) ? string.Empty : lector.GetString(13),
-                    Foto = lector.IsDBNull(15) ? null : lector.GetFieldValue<byte[]>(15)
-                };
-
-                filas.Add(new FilaSolicitud(
-                    lector.GetInt32(0),
-                    lector.GetDateTime(1),
-                    beneficiario.Apellido,
-                    beneficiario.Nombre,
-                    beneficiario.Dni,
-                    beneficiario.Localidad,
-                    lector.GetString(8),
-                    lector.GetInt32(14),
-                    lector.GetString(9),
-                    lector.GetString(10),
-                    beneficiario));
-            }
-
-            return filas;
         }
 
         private static void AgregarFiltro(

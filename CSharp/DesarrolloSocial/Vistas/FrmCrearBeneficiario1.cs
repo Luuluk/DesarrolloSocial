@@ -39,6 +39,7 @@ namespace DesarrolloSocial.Vistas
                 tabla.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
                 tabla.Controls.Add(new Label { Text = texto, AutoSize = true, Anchor = AnchorStyles.Left }, 0, fila);
                 control.Dock = DockStyle.Fill;
+                control.TabIndex = fila;
                 tabla.Controls.Add(control, 1, fila);
             }
             var dni = new TextBox { MaxLength = 20 };

@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using DesarrolloSocial.Vistas;
 using DesarrolloSocial.Datos;
+using DesarrolloSocial.Modelos;
 
 namespace DesarrolloSocial
 {
@@ -29,12 +30,11 @@ namespace DesarrolloSocial
                     return 0;
                 }
 
-                var (usuario, rol) = acceso.Value;
-                bool esAdministrador = rol == "Administrador";
+                bool esAdministrador = acceso.EsAdministrador;
 
-                using var principal = new FrmPrincipal(rol)
+                using var principal = new FrmPrincipal(acceso.Rol)
                 {
-                    Text = $"Desarrollo Social - {usuario} ({rol})"
+                    Text = $"Desarrollo Social - {acceso.Nombre} ({acceso.Rol})"
                 };
 
                 bool cerrarSesion = false;
@@ -43,6 +43,11 @@ namespace DesarrolloSocial
                 var solicitudes = CrearOpcionMenu("Solicitudes");
                 var reportes = CrearOpcionMenu("Reportes");
                 var cerrar = CrearOpcionMenu("Cerrar sesión");
+                using var iconoSolicitudes = SystemIcons.Information.ToBitmap();
+                using var iconoReportes = SystemIcons.Application.ToBitmap();
+                using var iconoUsuarios = SystemIcons.Shield.ToBitmap();
+                solicitudes.Image = iconoSolicitudes;
+                reportes.Image = iconoReportes;
 
                 solicitudes.Click += (sender, e) =>
                 {
@@ -68,13 +73,22 @@ namespace DesarrolloSocial
                 menu.Items.AddRange(new ToolStripItem[] { solicitudes, reportes, cerrar });
                 if (esAdministrador)
                 {
-                    var cambiarClave = CrearOpcionMenu("Cambiar clave de empleado");
-                    cambiarClave.Click += (_, _) =>
+                    var usuarios = CrearOpcionMenu("Usuarios");
+                    usuarios.Image = iconoUsuarios;
+                    var crear = new ToolStripMenuItem("Crear usuario");
+                    var cambiarClave = new ToolStripMenuItem("Cambiar clave de empleado");
+                    crear.Click += (_, _) =>
                     {
-                        using var ventana = new FrmCambiarClaveEmpleado();
+                        using var ventana = new FrmGestionUsuario(acceso, alta: true);
                         ventana.ShowDialog(principal);
                     };
-                    menu.Items.Insert(2, cambiarClave);
+                    cambiarClave.Click += (_, _) =>
+                    {
+                        using var ventana = new FrmGestionUsuario(acceso, alta: false);
+                        ventana.ShowDialog(principal);
+                    };
+                    usuarios.DropDownItems.AddRange([crear, cambiarClave]);
+                    menu.Items.Insert(2, usuarios);
                 }
 
                 foreach (ToolStripItem accion in menu.Items)
@@ -102,7 +116,7 @@ namespace DesarrolloSocial
             };
         }
 
-        private static (string Usuario, string Rol)? ElegirAcceso()
+        private static SesionUsuario? ElegirAcceso()
         {
             while (true)
             {
@@ -117,7 +131,7 @@ namespace DesarrolloSocial
 
                 if (login.ShowDialog() == DialogResult.OK)
                 {
-                    return (login.UsuarioAutenticado, login.RolAutenticado);
+                    return login.Sesion;
                 }
             }
         }
@@ -200,6 +214,8 @@ namespace DesarrolloSocial
             {
                 encabezado, lblPerfil, btnEmpleado, btnAdministrador, btnConexion
             });
+            NavegacionTeclado.Ordenar(btnEmpleado, btnAdministrador, btnConexion);
+            selector.ActiveControl = btnEmpleado;
 
             return selector.ShowDialog() switch
             {

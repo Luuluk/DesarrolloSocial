@@ -208,6 +208,7 @@ namespace DesarrolloSocial.Vistas
             }
             Controls.AddRange(new Control[] { beneficiario, datos, etiquetaTipo, tipo, etiquetaMonto,
                 tieneMonto, monto, etiquetaDescripcion, descripcion, guardar });
+            NavegacionTeclado.Ordenar(buscar, resultados, crear, tipo, tieneMonto, monto, descripcion, guardar);
             AcceptButton = guardar;
             crear.Enabled = false;
             ActualizarMonto();

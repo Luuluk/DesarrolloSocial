@@ -5,7 +5,7 @@ using Microsoft.Win32;
 internal static class RegistroInstalacion
 {
     internal const string Titulo = "Desarrollo Social de Guaminí";
-    internal const string Version = "1.1.2";
+    internal const string Version = "1.1.3";
     internal const string Clave = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DesarrolloSocialGuamini";
     internal const string NombreCarpeta = "DesarrolloSocialGuamini";
 

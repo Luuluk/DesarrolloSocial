@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -7,15 +7,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using DesarrolloSocial.Datos;
-using MySqlConnector;
 
 namespace DesarrolloSocial.Vistas
 {
     internal sealed class FrmReportes : Form
     {
-        private sealed record Fila(int Id, string Apellido, string Nombre, string Dni,
-            string Localidad, long Cantidad, decimal Monto);
-
         private readonly BeneficiarioRepositorio repo = new();
         private readonly ComboBox reporte = new() { Width = 230, DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox tipo = new()
@@ -117,12 +113,12 @@ namespace DesarrolloSocial.Vistas
                 tipoGrafico, resumen
             });
 
-            Columna("Apellido", nameof(Fila.Apellido));
-            Columna("Nombre", nameof(Fila.Nombre));
-            Columna("DNI", nameof(Fila.Dni));
-            Columna("Localidad", nameof(Fila.Localidad));
-            Columna("Cantidad", nameof(Fila.Cantidad));
-            Columna("Monto registrado", nameof(Fila.Monto));
+            Columna("Apellido", nameof(FilaReporte.Apellido));
+            Columna("Nombre", nameof(FilaReporte.Nombre));
+            Columna("DNI", nameof(FilaReporte.Dni));
+            Columna("Localidad", nameof(FilaReporte.Localidad));
+            Columna("Cantidad", nameof(FilaReporte.Cantidad));
+            Columna("Monto registrado", nameof(FilaReporte.Monto));
             tabla.Columns[5].DefaultCellStyle.Format = "0.##";
             var verFila = new DataGridViewButtonColumn
             {
@@ -155,6 +151,8 @@ namespace DesarrolloSocial.Vistas
             contenido.Controls.Add(acciones, 0, 1);
             contenido.Controls.Add(tabla, 0, 2);
             contenido.Controls.Add(grafico, 0, 3);
+            tabla.StandardTab = true;
+            NavegacionTeclado.Ordenar(filtros, acciones, tabla);
             Controls.Add(contenido);
 
             grafico.Paint += Dibujar;
@@ -208,8 +206,8 @@ namespace DesarrolloSocial.Vistas
                     ? hasta.Value.Date.AddDays(1)
                     : inicio.AddMonths(añoCompleto ? 12 : 1);
                 var filas = porEstado
-                    ? await LeerEstadosAsync(inicio, finExclusivo, ayuda.Id)
-                    : await LeerAsync(inicio, finExclusivo, ayuda.Id, opción == 1);
+                    ? await ConsultasRepositorio.LeerEstadosAsync(inicio, finExclusivo, ayuda.Id)
+                    : await ConsultasRepositorio.LeerReportesAsync(inicio, finExclusivo, ayuda.Id, opción == 1);
                 if (IsDisposed) return;
                 mostrandoMonto = opción == 2;
                 mostrandoEstados = porEstado;
@@ -253,7 +251,7 @@ namespace DesarrolloSocial.Vistas
 
         private async Task AbrirBeneficiarioAsync(bool nuevaSolicitud)
         {
-            if (ocupado || mostrandoEstados || tabla.CurrentRow?.DataBoundItem is not Fila fila) return;
+            if (ocupado || mostrandoEstados || tabla.CurrentRow?.DataBoundItem is not FilaReporte fila) return;
             ocupado = true;
             consultar.Enabled = false;
             ActualizarAcciones();
@@ -293,65 +291,7 @@ namespace DesarrolloSocial.Vistas
 
         private void ActualizarAcciones()
         {
-            ver.Enabled = alta.Enabled = !ocupado && !mostrandoEstados && tabla.CurrentRow?.DataBoundItem is Fila;
-        }
-
-        private static async Task<List<Fila>> LeerAsync(DateTime inicio, DateTime finExclusivo, int tipoId, bool porSolicitud)
-        {
-            using var conexion = BeneficiarioRepositorio.CrearConexion();
-            await conexion.OpenAsync();
-
-            string origen = porSolicitud ? "" : "INNER JOIN entregas_ayuda e ON e.solicitud_id = s.id";
-            string fecha = porSolicitud ? "s.fecha" : "e.fecha";
-            string monto = porSolicitud ? "CAST(0 AS DECIMAL(12,2))" : "COALESCE(SUM(e.monto), 0)";
-            using var comando = new MySqlCommand($@"
-                SELECT b.id, b.apellido, b.nombre, b.dni, COALESCE(l.nombre, 'Sin asignar'),
-                       COUNT(*) AS cantidad, {monto} AS monto
-                FROM solicitudes s
-                JOIN beneficiarios b ON b.id = s.beneficiario_id
-                LEFT JOIN localidades l ON l.id = b.localidad_id
-                {origen}
-                WHERE {fecha} >= @inicio AND {fecha} < @fin
-                  AND (@tipo = 0 OR s.tipo_ayuda_id = @tipo)
-                GROUP BY b.id, b.apellido, b.nombre, b.dni, l.nombre
-                ORDER BY {(porSolicitud ? "cantidad DESC, " : "")}b.apellido, b.nombre, b.id", conexion);
-            comando.Parameters.AddWithValue("@inicio", inicio);
-            comando.Parameters.AddWithValue("@fin", finExclusivo);
-            comando.Parameters.AddWithValue("@tipo", tipoId);
-
-            var filas = new List<Fila>();
-            using var lector = await comando.ExecuteReaderAsync();
-            while (await lector.ReadAsync())
-            {
-                filas.Add(new Fila(lector.GetInt32(0), lector.GetString(1), lector.GetString(2),
-                    lector.GetString(3), lector.GetString(4), lector.GetInt64(5), lector.GetDecimal(6)));
-            }
-            return filas;
-        }
-
-        private static async Task<List<Fila>> LeerEstadosAsync(DateTime inicio, DateTime finExclusivo, int tipoId)
-        {
-            using var conexion = BeneficiarioRepositorio.CrearConexion();
-            await conexion.OpenAsync();
-            using var comando = new MySqlCommand(@"
-                SELECT COUNT(CASE WHEN estado = 'Pendiente' THEN 1 END),
-                       COUNT(CASE WHEN estado = 'Aprobada' THEN 1 END),
-                       COUNT(CASE WHEN estado = 'Rechazada' THEN 1 END)
-                FROM solicitudes
-                WHERE fecha >= @inicio AND fecha < @fin
-                  AND (@tipo = 0 OR tipo_ayuda_id = @tipo)", conexion);
-            comando.Parameters.AddWithValue("@inicio", inicio);
-            comando.Parameters.AddWithValue("@fin", finExclusivo);
-            comando.Parameters.AddWithValue("@tipo", tipoId);
-
-            using var lector = await comando.ExecuteReaderAsync();
-            if (!await lector.ReadAsync()) return new List<Fila>();
-            return new List<Fila>
-            {
-                new(0, "", "", "", "Pendientes", lector.GetInt64(0), 0),
-                new(0, "", "", "", "Aprobadas", lector.GetInt64(1), 0),
-                new(0, "", "", "", "Rechazadas", lector.GetInt64(2), 0)
-            };
+            ver.Enabled = alta.Enabled = !ocupado && !mostrandoEstados && tabla.CurrentRow?.DataBoundItem is FilaReporte;
         }
 
         private void Dibujar(object? sender, PaintEventArgs e)

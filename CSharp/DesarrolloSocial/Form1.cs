@@ -231,6 +231,8 @@ namespace DesarrolloSocial
             };
 
             campos.Controls.AddRange(new Control[] { cmbLocalidad, btnFoto, btnGuardar, btnCancelar, btnEliminarPersona });
+            NavegacionTeclado.Ordenar(txtDni, txtNombre, txtApellido, cmbLocalidad,
+                txtDomicilio, txtTelefono, txtCorreo, btnFoto, btnGuardar, btnCancelar, btnEliminarPersona);
 
             Beneficiario? personaEnEdicion = null;
 
@@ -620,6 +622,8 @@ namespace DesarrolloSocial
 
             contenido.Controls.Add(grilla, 0, 0);
             contenido.Controls.Add(panel, 1, 0);
+            grilla.StandardTab = true;
+            NavegacionTeclado.Ordenar(grilla, panel);
             pantalla.Controls.Add(encabezado, 0, 0);
             pantalla.Controls.Add(barra, 0, 1);
             pantalla.Controls.Add(contenido, 0, 2);

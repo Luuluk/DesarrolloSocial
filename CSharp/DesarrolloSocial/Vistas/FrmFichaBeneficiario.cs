@@ -492,6 +492,8 @@ namespace DesarrolloSocial.Vistas
                 contacto, foto, btnFoto, btnVerSolicitud, btnEliminar
             });
 
+            grilla.StandardTab = true;
+            NavegacionTeclado.Ordenar(btnFoto, btnRegistrar, grilla, btnVerSolicitud, btnEliminar);
             ActualizarBotones();
         }
 

@@ -1,6 +1,6 @@
 # Sistema de Gestión de Asistencia Social de Guaminí
 
-Versión 1.1.2
+Versión 1.1.3
 
 Es una aplicación de escritorio para el área de Desarrollo Social de Guaminí. La hicimos como proyecto final de Programación Orientada a Objetos, a partir de una entrevista que sirvió para entender cómo se registran los pedidos de ayuda y cómo se les hace el seguimiento. Está hecha en C# con Windows Forms y MariaDB.
 
@@ -45,7 +45,10 @@ Estas dos cuentas se usan después de elegir el perfil dentro de la aplicación.
 - Cargar una solicitud indicando el tipo de ayuda y qué necesita la persona. Desde la ficha, el perfil **Empleado** puede aprobar o rechazar solicitudes pendientes, dejando el motivo.
 - Registrar una entrega para una solicitud aprobada. Cada solicitud admite una entrega.
 - Consultar **Solicitudes** y **Reportes** para filtrar pedidos y revisar los totales por estado.
-- Como **Administrador**, podés hacer una copia de seguridad y cambiar la contraseña de una cuenta activa de empleado. Desde el menú principal, elegí **Cambiar clave de empleado**, ingresá el usuario, escribí dos veces la nueva contraseña y apretá **Guardar**.
+- Como **Administrador**, podés hacer una copia de seguridad y administrar las cuentas de la aplicación. En **Usuarios → Crear usuario**, elegí el perfil, ingresá un nombre único y escribí dos veces una contraseña de al menos 8 caracteres.
+- Para cambiar la clave de una cuenta activa de empleado, entrá a **Usuarios → Cambiar clave de empleado**, ingresá su usuario, escribí dos veces la nueva contraseña y apretá **Guardar**.
+
+Usá **Tab** y **Shift + Tab** para recorrer campos y botones. En las grillas, movete con las flechas y usá **Espacio** sobre una celda que tiene un botón. **Tab** te lleva al siguiente control.
 
 ## Cómo está armada la base
 
@@ -82,7 +85,7 @@ Si querés preparar la base desde DBeaver, abrí un editor SQL de la conexión M
 | [CSharp/](CSharp/) | La solución y el código. Los formularios están en `Vistas`, la conexión y las consultas en `Datos`, y los modelos en `Modelos`. |
 | [SQL/](SQL/) | El esquema, las cuentas y la carga de prueba. La aplicación incorpora estos scripts al compilar. |
 | [Instalador/](Instalador/) | El código del instalador y el script para volver a generarlo. |
-| [DOCS/](DOCS/) | El informe del proyecto y el manual de usuario originales. Para instalar esta versión, seguí este README. |
+| [DOCS/](DOCS/) | El informe del proyecto, la actualización técnica de la versión 1.1.3 y el manual de usuario vigente. |
 
 ## Compilar y generar el instalador
 

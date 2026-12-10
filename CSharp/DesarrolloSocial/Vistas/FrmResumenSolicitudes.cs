@@ -1,8 +1,8 @@
-﻿using System;
+using DesarrolloSocial.Datos;
+using System;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using MySqlConnector;
 
 namespace DesarrolloSocial.Vistas
 {
@@ -91,7 +91,7 @@ namespace DesarrolloSocial.Vistas
 
             try
             {
-                var resumen = await ConsultarAsync(inicio, fin.AddDays(1));
+                var resumen = await ConsultasRepositorio.LeerResumenAsync(inicio, fin.AddDays(1));
 
                 if (!IsDisposed)
                 {
@@ -120,40 +120,6 @@ namespace DesarrolloSocial.Vistas
                     hasta.Enabled = true;
                 }
             }
-        }
-
-        private static async Task<(
-            long Pendientes, long Aprobadas, long Rechazadas, long Total)> ConsultarAsync(
-                DateTime inicio, DateTime finExclusivo)
-        {
-            using var conexion = DesarrolloSocial.Datos.BeneficiarioRepositorio.CrearConexion();
-            await conexion.OpenAsync();
-
-            const string sql = @"
-                SELECT COUNT(CASE WHEN estado = 'Pendiente' THEN 1 END),
-                       COUNT(CASE WHEN estado = 'Aprobada' THEN 1 END),
-                       COUNT(CASE WHEN estado = 'Rechazada' THEN 1 END),
-                       COUNT(*)
-                FROM solicitudes
-                WHERE fecha >= @inicio
-                  AND fecha < @finExclusivo";
-
-            using var comando = new MySqlCommand(sql, conexion);
-            comando.Parameters.AddWithValue("@inicio", inicio);
-            comando.Parameters.AddWithValue("@finExclusivo", finExclusivo);
-
-            using var lector = await comando.ExecuteReaderAsync();
-
-            if (!await lector.ReadAsync())
-            {
-                throw new InvalidOperationException("La consulta no devolvió el resumen.");
-            }
-
-            return (
-                lector.GetInt64(0),
-                lector.GetInt64(1),
-                lector.GetInt64(2),
-                lector.GetInt64(3));
         }
     }
 }
