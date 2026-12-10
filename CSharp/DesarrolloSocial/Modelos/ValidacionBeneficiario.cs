@@ -13,16 +13,18 @@ internal static class ValidacionBeneficiario
             yield return new(nameof(persona.Dni), "Ingresá hasta 8 dígitos.");
         if (!EsNombre(persona.Nombre))
             yield return new(nameof(persona.Nombre), string.IsNullOrWhiteSpace(persona.Nombre)
-                ? "Completá el nombre." : "Ingresá solo letras, sin espacios.");
-        if (!EsNombre(persona.Apellido, permitirEspacios: true))
+                ? "Completá el nombre." : "Usá letras. Ejemplo: María José.");
+        if (!EsNombre(persona.Apellido))
             yield return new(nameof(persona.Apellido), string.IsNullOrWhiteSpace(persona.Apellido)
-                ? "Completá el apellido." : "Ingresá el apellido con letras.");
+                ? "Completá el apellido." : "Usá letras. Ejemplo: De la Cruz.");
         if (persona.LocalidadId is null or <= 0)
             yield return new(nameof(persona.Localidad), "Elegí una localidad.");
         if (string.IsNullOrWhiteSpace(persona.Domicilio))
             yield return new(nameof(persona.Domicilio), "Completá el domicilio.");
-        if (!SoloDigitos(persona.Telefono))
-            yield return new(nameof(persona.Telefono), "Ingresá el teléfono con solo dígitos.");
+        else if (!EsDomicilio(persona.Domicilio))
+            yield return new(nameof(persona.Domicilio), "Ejemplo: San Martín 123.");
+        if (persona.Telefono.Length != 10 || !SoloDigitos(persona.Telefono))
+            yield return new(nameof(persona.Telefono), "Ingresá exactamente 10 dígitos.");
         if (!MailAddress.TryCreate(persona.CorreoElectronico, out var correo) ||
             !string.Equals(correo.Address, persona.CorreoElectronico, StringComparison.OrdinalIgnoreCase))
             yield return new(nameof(persona.CorreoElectronico), "Ingresá un correo válido.");
@@ -31,7 +33,29 @@ internal static class ValidacionBeneficiario
     private static bool SoloDigitos(string texto) =>
         texto.Length > 0 && texto.All(c => c is >= '0' and <= '9');
 
-    private static bool EsNombre(string texto, bool permitirEspacios = false) =>
-        !string.IsNullOrWhiteSpace(texto) &&
-        texto.Normalize(NormalizationForm.FormC).All(c => char.IsLetter(c) || (permitirEspacios && c == ' '));
+    private static bool EsNombre(string texto)
+    {
+        string[] palabras = texto.Normalize(NormalizationForm.FormC).Split(' ');
+        return char.IsUpper(texto.FirstOrDefault()) && palabras.All(palabra =>
+            (palabra.Length > 0 && char.IsUpper(palabra[0]) && palabra.Skip(1).All(char.IsLower)) ||
+            palabra is "de" or "del" or "la" or "las" or "los" or "y");
+    }
+
+    private static bool EsDomicilio(string texto)
+    {
+        bool tieneLetra = false;
+        bool dentroDePalabra = false;
+        foreach (char letra in texto.Normalize(NormalizationForm.FormC))
+        {
+            if (!char.IsLetter(letra))
+            {
+                dentroDePalabra = false;
+                continue;
+            }
+            if ((!tieneLetra && !char.IsUpper(letra)) || (dentroDePalabra && !char.IsLower(letra)))
+                return false;
+            tieneLetra = dentroDePalabra = true;
+        }
+        return tieneLetra;
+    }
 }

@@ -205,7 +205,7 @@ namespace DesarrolloSocial
             var txtTelefono = AgregarCampo(campos, "Teléfono", 344, 30);
             var txtCorreo = AgregarCampo(campos, "Correo electrónico", 408, 254);
             txtDni.PlaceholderText = "Hasta 8 dígitos";
-            txtTelefono.PlaceholderText = "Solo dígitos";
+            txtTelefono.PlaceholderText = "10 dígitos con código de área";
 
             var avisos = new AvisosCamposBeneficiario();
             foreach (var (nombre, campo) in new (string, Control)[]
@@ -454,7 +454,11 @@ namespace DesarrolloSocial
                 if (e.ColumnIndex == columnaFicha.Index)
                 {
                     using var ficha = new FrmFichaBeneficiario(persona, puedeEditarDni);
-                    ficha.ShowDialog(this);
+                    if (ficha.ShowDialog(this) == DialogResult.OK)
+                    {
+                        beneficiarios.Remove(persona);
+                        ActualizarLista();
+                    }
                 }
                 else if (e.ColumnIndex == columnaEditar.Index &&
                          !panel.Visible && cmbLocalidad.Items.Count > 0)
@@ -511,7 +515,7 @@ namespace DesarrolloSocial
                         ActualizarLista();
                         CerrarPanel();
                     }
-                    else AvisoVisual.Mostrar(this, "Registro conservado", "La persona tiene solicitudes o ya no existe.");
+                    else AvisoVisual.Mostrar(this, "Registro conservado", "Esta persona no se puede borrar porque tiene historial o ya no está disponible.");
                 }
                 catch (Exception ex)
                 {

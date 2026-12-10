@@ -1,6 +1,6 @@
 # Sistema de Gestión de Asistencia Social de Guaminí
 
-Versión 1.1.5
+Versión 1.1.6
 
 Es una aplicación de escritorio para el área de Desarrollo Social de Guaminí. La hicimos como proyecto final de Programación Orientada a Objetos, a partir de una entrevista que sirvió para entender cómo se registran los pedidos de ayuda y cómo se les hace el seguimiento. Está hecha en C# con Windows Forms y MariaDB.
 
@@ -42,12 +42,12 @@ Estas dos cuentas se usan después de elegir el perfil dentro de la aplicación.
 ## Qué podés hacer
 
 - Crear, buscar y actualizar beneficiarios por nombre, apellido, DNI o localidad. En la ficha ves sus datos y el historial de pedidos.
-- Al crear una ficha, completá DNI (hasta 8 dígitos), nombre (solo letras, sin espacios), apellido (letras y espacios), localidad, domicilio, teléfono (solo dígitos) y un correo válido. La foto carnet es opcional. Si hay datos por corregir, al guardar aparecen avisos en rojo debajo de los campos. El Administrador puede corregir el DNI.
+- Al crear una ficha, completá DNI (hasta 8 dígitos), nombre y apellido (por ejemplo, María José y De la Cruz), localidad, domicilio (por ejemplo, San Martín 123), teléfono de 10 dígitos con código de área y un correo válido. La foto carnet es opcional. Los avisos aparecen en rojo debajo de los campos. El Administrador puede corregir el DNI y eliminar desde la ficha a un beneficiario sin historial.
 - Cargar una solicitud indicando el tipo de ayuda y qué necesita la persona. Desde la ficha, el perfil **Empleado** puede aprobar o rechazar solicitudes pendientes, dejando el motivo.
 - Registrar una entrega para una solicitud aprobada. Cada solicitud admite una entrega.
 - Consultar **Solicitudes** y **Reportes** para filtrar pedidos y revisar los totales por estado.
-- Como **Administrador**, podés hacer una copia de seguridad y administrar las cuentas de la aplicación. En **Usuarios → Crear usuario**, elegí el perfil, ingresá un nombre único y escribí dos veces una contraseña de al menos 8 caracteres.
-- Para cambiar la clave de una cuenta activa de empleado, entrá a **Usuarios → Cambiar clave de empleado**, ingresá su usuario, escribí dos veces la nueva contraseña y apretá **Guardar**.
+- Como **Administrador**, podés hacer una copia de seguridad o elegir **Cambiar clave de empleado**. Ingresá el usuario y apretá **Confirmar usuario**. Una vez confirmado, escribí dos veces la nueva contraseña y apretá **Guardar**. Las cuentas iniciales se cargan mediante SQL.
+- **Cerrar sesión** vuelve al formulario de ingreso del último perfil. Para elegir el otro perfil, apretá **Volver**.
 
 Usá **Tab** y **Shift + Tab** para recorrer campos y botones. En las grillas, movete con las flechas y usá **Espacio** sobre una celda que tiene un botón. **Tab** te lleva al siguiente control.
 
@@ -86,7 +86,7 @@ Si querés preparar la base desde DBeaver, abrí un editor SQL de la conexión M
 | [CSharp/](CSharp/) | La solución y el código. Los formularios están en `Vistas`, la conexión y las consultas en `Datos`, y los modelos en `Modelos`. |
 | [SQL/](SQL/) | El esquema, las cuentas y la carga de prueba. La aplicación incorpora estos scripts al compilar. |
 | [Instalador/](Instalador/) | El código del instalador y el script para volver a generarlo. |
-| [DOCS/](DOCS/) | El informe del proyecto, la actualización técnica de la versión 1.1.3 y el manual de usuario vigente. |
+| [DOCS/](DOCS/) | El informe del proyecto, el anexo histórico de la versión 1.1.3 y el manual vigente. El alta de cuentas desde la interfaz que aparece en el anexo se retiró en la 1.1.6. |
 
 ## Compilar y generar el instalador
 

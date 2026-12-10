@@ -4,14 +4,6 @@ using MySqlConnector;
 
 namespace DesarrolloSocial.Datos;
 
-internal enum ResultadoCuenta
-{
-    Guardada,
-    UsuarioDuplicado,
-    AdministradorInactivo,
-    EmpleadoNoDisponible
-}
-
 internal static class UsuariosRepositorio
 {
     internal static async Task<SesionUsuario?> AutenticarAsync(string nombre, string clave)
@@ -43,17 +35,35 @@ internal static class UsuariosRepositorio
         }
     }
 
-    internal static async Task<ResultadoCuenta> GuardarAsync(
-        SesionUsuario administrador, string nombre, string clave, string? rolNuevo)
+    internal static async Task<SesionUsuario?> BuscarEmpleadoAsync(SesionUsuario administrador, string nombre)
     {
         if (!administrador.EsAdministrador)
-            return ResultadoCuenta.AdministradorInactivo;
-        if (string.IsNullOrWhiteSpace(nombre) || nombre.Length > 50)
-            throw new ArgumentException("El usuario debe tener entre 1 y 50 caracteres.", nameof(nombre));
+            return null;
+        using var conexion = BeneficiarioRepositorio.CrearConexion();
+        await conexion.OpenAsync();
+        using var comando = new MySqlCommand("""
+            SELECT empleado.id, empleado.nombre_usuario, empleado.rol
+            FROM usuarios AS empleado
+            JOIN usuarios AS autor
+              ON autor.id = @autor AND autor.rol = 'Administrador' AND autor.activo = 1
+            WHERE empleado.nombre_usuario = @nombre
+              AND empleado.rol = 'Empleado' AND empleado.activo = 1
+            """, conexion);
+        comando.Parameters.AddWithValue("@autor", administrador.Id);
+        comando.Parameters.AddWithValue("@nombre", nombre);
+        using var lector = await comando.ExecuteReaderAsync();
+        return await lector.ReadAsync()
+            ? new SesionUsuario(lector.GetInt32(0), lector.GetString(1), lector.GetString(2))
+            : null;
+    }
+
+    internal static async Task<bool> CambiarClaveEmpleadoAsync(
+        SesionUsuario administrador, SesionUsuario empleado, string clave)
+    {
+        if (!administrador.EsAdministrador || empleado.Rol != "Empleado")
+            return false;
         if (clave.Length is < 8 or > 128)
             throw new ArgumentException("La contraseña debe tener entre 8 y 128 caracteres.", nameof(clave));
-        if (rolNuevo is not (null or "Administrador" or "Empleado"))
-            throw new ArgumentException("Elegí un perfil válido.", nameof(rolNuevo));
 
         byte[] sal = RandomNumberGenerator.GetBytes(16);
         byte[] hash = await Task.Run(() => CalcularHash(clave, sal));
@@ -61,39 +71,20 @@ internal static class UsuariosRepositorio
         {
             using var conexion = BeneficiarioRepositorio.CrearConexion();
             await conexion.OpenAsync();
-            using var comando = conexion.CreateCommand();
-            if (rolNuevo is not null)
-            {
-                comando.CommandText = """
-                    INSERT INTO usuarios (nombre_usuario, rol, sal, hash_contrasena)
-                    SELECT @nombre, @rol, @sal, @hash
-                    FROM usuarios AS autor
-                    WHERE autor.id = @autor AND autor.rol = 'Administrador' AND autor.activo = 1
-                    """;
-                comando.Parameters.AddWithValue("@rol", rolNuevo);
-            }
-            else
-            {
-                comando.CommandText = """
-                    UPDATE usuarios AS empleado
-                    JOIN usuarios AS autor
-                      ON autor.id = @autor AND autor.rol = 'Administrador' AND autor.activo = 1
-                    SET empleado.sal = @sal, empleado.hash_contrasena = @hash
-                    WHERE empleado.nombre_usuario = @nombre
-                      AND empleado.rol = 'Empleado' AND empleado.activo = 1
-                    """;
-            }
+            using var comando = new MySqlCommand("""
+                UPDATE usuarios AS empleado
+                JOIN usuarios AS autor
+                  ON autor.id = @autor AND autor.rol = 'Administrador' AND autor.activo = 1
+                SET empleado.sal = @sal, empleado.hash_contrasena = @hash
+                WHERE empleado.id = @empleado AND empleado.nombre_usuario = @nombre
+                  AND empleado.rol = 'Empleado' AND empleado.activo = 1
+                """, conexion);
             comando.Parameters.AddWithValue("@autor", administrador.Id);
-            comando.Parameters.AddWithValue("@nombre", nombre);
+            comando.Parameters.AddWithValue("@empleado", empleado.Id);
+            comando.Parameters.AddWithValue("@nombre", empleado.Nombre);
             comando.Parameters.AddWithValue("@sal", sal);
             comando.Parameters.AddWithValue("@hash", hash);
-            return await comando.ExecuteNonQueryAsync() == 1
-                ? ResultadoCuenta.Guardada
-                : rolNuevo is null ? ResultadoCuenta.EmpleadoNoDisponible : ResultadoCuenta.AdministradorInactivo;
-        }
-        catch (MySqlException ex) when (ex.Number == 1062 && rolNuevo is not null)
-        {
-            return ResultadoCuenta.UsuarioDuplicado;
+            return await comando.ExecuteNonQueryAsync() == 1;
         }
         finally
         {

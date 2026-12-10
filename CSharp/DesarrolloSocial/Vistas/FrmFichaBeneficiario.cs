@@ -52,6 +52,8 @@ namespace DesarrolloSocial.Vistas
             });
 
             var btnRegistrar = CrearBoton("Agregar solicitud", 20, 174, 150, Azul);
+            var btnEliminarPersona = CrearBoton("Eliminar beneficiario", 182, 174, 170, Rojo);
+            btnEliminarPersona.Visible = esAdministrador;
             var lblHistorial = new Label
             {
                 Left = 20,
@@ -184,6 +186,7 @@ namespace DesarrolloSocial.Vistas
             {
                 var seleccion = SolicitudSeleccionada();
                 bool disponible = !operacionEnCurso && historialCargado;
+                btnEliminarPersona.Enabled = esAdministrador && disponible;
 
                 btnRegistrar.Enabled = disponible;
                 btnVerSolicitud.Enabled = disponible && seleccion is not null;
@@ -296,6 +299,45 @@ namespace DesarrolloSocial.Vistas
                 {
                     await GuardarYActualizarAsync(
                         () => Task.FromResult(true), "No se pudo actualizar el historial.");
+                }
+            };
+
+            btnEliminarPersona.Click += async (_, _) =>
+            {
+                if (!esAdministrador || operacionEnCurso || !historialCargado)
+                    return;
+                operacionEnCurso = true;
+                ActualizarBotones();
+                try
+                {
+                    var historial = await repositorio.ListarSolicitudesAsync(beneficiario.Id);
+                    if (IsDisposed) return;
+                    if (historial.Count > 0)
+                    {
+                        AvisoVisual.Mostrar(this, "Registro conservado", "Esta persona no se puede borrar porque tiene historial.");
+                        return;
+                    }
+                    if (!AvisoVisual.Mostrar(this, "Eliminar beneficiario",
+                        $"¿Querés eliminar a {beneficiario.Nombre} {beneficiario.Apellido}?", confirmar: true))
+                        return;
+                    if (await repositorio.EliminarBeneficiarioSinHistorialAsync(beneficiario.Id))
+                    {
+                        if (!IsDisposed) DialogResult = DialogResult.OK;
+                    }
+                    else if (!IsDisposed)
+                    {
+                        AvisoVisual.Mostrar(this, "Registro conservado",
+                            "Esta persona no se puede borrar porque tiene historial o ya no está disponible.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (!IsDisposed) AvisoVisual.Mostrar(this, "No se pudo eliminar", ex.Message);
+                }
+                finally
+                {
+                    operacionEnCurso = false;
+                    if (!IsDisposed) ActualizarBotones();
                 }
             };
 
@@ -488,12 +530,12 @@ namespace DesarrolloSocial.Vistas
             Controls.AddRange(new Control[]
             {
                 encabezado,
-                btnRegistrar, lblHistorial, grilla,
+                btnRegistrar, btnEliminarPersona, lblHistorial, grilla,
                 contacto, foto, btnFoto, btnVerSolicitud, btnEliminar
             });
 
             grilla.StandardTab = true;
-            NavegacionTeclado.Ordenar(btnFoto, btnRegistrar, grilla, btnVerSolicitud, btnEliminar);
+            NavegacionTeclado.Ordenar(btnFoto, btnRegistrar, btnEliminarPersona, grilla, btnVerSolicitud, btnEliminar);
             ActualizarBotones();
         }
 

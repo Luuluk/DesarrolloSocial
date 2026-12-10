@@ -21,9 +21,10 @@ namespace DesarrolloSocial
             if (!ConexionMariaDb.Preparar())
                 return 1;
 
+            string? perfilAnterior = null;
             while (true)
             {
-                var acceso = ElegirAcceso();
+                var acceso = ElegirAcceso(perfilAnterior);
 
                 if (acceso is null)
                 {
@@ -73,22 +74,14 @@ namespace DesarrolloSocial
                 menu.Items.AddRange(new ToolStripItem[] { solicitudes, reportes, cerrar });
                 if (esAdministrador)
                 {
-                    var usuarios = CrearOpcionMenu("Usuarios");
-                    usuarios.Image = iconoUsuarios;
-                    var crear = new ToolStripMenuItem("Crear usuario");
-                    var cambiarClave = new ToolStripMenuItem("Cambiar clave de empleado");
-                    crear.Click += (_, _) =>
-                    {
-                        using var ventana = new FrmGestionUsuario(acceso, alta: true);
-                        ventana.ShowDialog(principal);
-                    };
+                    var cambiarClave = CrearOpcionMenu("Cambiar clave de empleado");
+                    cambiarClave.Image = iconoUsuarios;
                     cambiarClave.Click += (_, _) =>
                     {
-                        using var ventana = new FrmGestionUsuario(acceso, alta: false);
+                        using var ventana = new FrmCambiarClaveEmpleado(acceso);
                         ventana.ShowDialog(principal);
                     };
-                    usuarios.DropDownItems.AddRange([crear, cambiarClave]);
-                    menu.Items.Insert(2, usuarios);
+                    menu.Items.Insert(2, cambiarClave);
                 }
 
                 foreach (ToolStripItem accion in menu.Items)
@@ -104,6 +97,7 @@ namespace DesarrolloSocial
                 {
                     return 0;
                 }
+                perfilAnterior = acceso.Rol;
             }
         }
 
@@ -116,11 +110,11 @@ namespace DesarrolloSocial
             };
         }
 
-        private static SesionUsuario? ElegirAcceso()
+        private static SesionUsuario? ElegirAcceso(string? perfil)
         {
             while (true)
             {
-                string? perfil = ElegirPerfil();
+                perfil ??= ElegirPerfil();
 
                 if (perfil is null)
                 {
@@ -133,6 +127,7 @@ namespace DesarrolloSocial
                 {
                     return login.Sesion;
                 }
+                perfil = null;
             }
         }
 

@@ -59,7 +59,7 @@ namespace DesarrolloSocial.Vistas
                 DisplayMember = nameof(Localidad.Nombre)
             };
             var domicilio = new TextBox { MaxLength = 150 };
-            var telefono = new TextBox { MaxLength = 30, PlaceholderText = "Solo dígitos" };
+            var telefono = new TextBox { MaxLength = 30, PlaceholderText = "10 dígitos con código de área" };
             var correo = new TextBox { MaxLength = 254 };
             byte[]? foto = null;
             var btnFoto = new Button { Text = "Adjuntar foto carnet" };
