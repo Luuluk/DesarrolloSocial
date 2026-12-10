@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Salida)
 
 $ErrorActionPreference = 'Stop'
-$Salida = [IO.Path]::GetFullPath($Salida)
+$Salida = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Salida)
 $generacion = Join-Path $PSScriptRoot 'generacion'
 $publicacion = Join-Path $generacion 'publicacion'
 $dotnet = (Get-Command dotnet).Source
@@ -24,11 +24,15 @@ Copy-Item "$raizDotnet\host\fxr\$version" "$runtime\host\fxr" -Recurse -Force
 Copy-Item "$raizDotnet\shared\Microsoft.NETCore.App\$version" "$runtime\shared\Microsoft.NETCore.App" -Recurse -Force
 Copy-Item "$raizDotnet\shared\Microsoft.WindowsDesktop.App\$version" "$runtime\shared\Microsoft.WindowsDesktop.App" -Recurse -Force
 
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$desinstalar = Join-Path $publicacion 'Desinstalar.exe'
+& $csc /nologo /codepage:65001 /platform:x64 /target:winexe "/out:$desinstalar" /reference:System.Windows.Forms.dll "$PSScriptRoot\Desinstalar.cs" "$PSScriptRoot\RegistroInstalacion.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del desinstalador.' }
+
 $paquete = Join-Path $generacion 'Aplicacion.zip'
 Compress-Archive -Path "$publicacion\*" -DestinationPath $paquete -CompressionLevel Optimal -Force
-$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $opciones = @('/nologo','/codepage:65001','/platform:x64','/target:winexe',"/out:$Salida","/resource:$paquete,Aplicacion.zip",
     '/reference:System.Windows.Forms.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',
     '/reference:Microsoft.CSharp.dll')
-& $csc @opciones "$PSScriptRoot\Instalar.cs"
+& $csc @opciones "$PSScriptRoot\Instalar.cs" "$PSScriptRoot\RegistroInstalacion.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del instalador.' }

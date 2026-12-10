@@ -1,5 +1,7 @@
 # Sistema de Gestión de Asistencia Social de Guaminí
 
+Versión 1.1.2
+
 Es una aplicación de escritorio para el área de Desarrollo Social de Guaminí. La hicimos como proyecto final de Programación Orientada a Objetos, a partir de una entrevista que sirvió para entender cómo se registran los pedidos de ayuda y cómo se les hace el seguimiento. Está hecha en C# con Windows Forms y MariaDB.
 
 ## Instalación en una PC nueva
@@ -17,6 +19,14 @@ Es una aplicación de escritorio para el área de Desarrollo Social de Guaminí.
 4. Cuando termine, abrí **Desarrollo Social** desde el menú Inicio. Elegí tu perfil y entrá con una cuenta de la aplicación.
 
 El instalador es para **Windows x64** y trae el entorno de .NET. DBeaver sirve para revisar y administrar la base. Para que la instalación pueda prepararla, usá una cuenta de MariaDB con permisos para crear el esquema y sus tablas, y para cargar los datos iniciales.
+
+## Desinstalar en Windows
+
+1. Cerrá Desarrollo Social.
+2. Abrí **Panel de control → Programas → Programas y características**.
+3. Seleccioná **Desarrollo Social de Guaminí** y apretá **Desinstalar**.
+
+La desinstalación quita el programa y su acceso directo. La base `desarrollo_social`, los usuarios y la conexión guardada se conservan. Si instalaste una versión que no aparece en la lista, ejecutá el instalador actualizado para registrar el programa y después desinstalalo desde el Panel de control.
 
 ## Cuentas y datos de prueba
 

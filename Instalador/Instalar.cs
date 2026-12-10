@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 internal static class Instalar
 {
-    private const string Titulo = "Desarrollo Social de Guaminí";
+    private const string Titulo = RegistroInstalacion.Titulo;
     private const string Aplicacion = "DesarrolloSocial.exe";
 
     [STAThread]
@@ -27,8 +27,7 @@ internal static class Instalar
 
         try
         {
-            string programas = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
-            string destino = Path.Combine(programas, "DesarrolloSocialGuamini");
+            string destino = RegistroInstalacion.CarpetaAplicacion;
             string sufijo = Guid.NewGuid().ToString("N");
             string temporal = destino + ".instalacion-" + sufijo;
             string anterior = destino + ".anterior-" + sufijo;
@@ -48,6 +47,7 @@ internal static class Instalar
                         if (configuracion.ExitCode != 0)
                             return 1;
                     }
+                    RegistroInstalacion.Registrar(destino);
                     confirmado = true;
                 }
                 finally
