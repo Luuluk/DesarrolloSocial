@@ -201,9 +201,11 @@ namespace DesarrolloSocial
                 ValueMember = nameof(Localidad.Id)
             };
 
-            var txtDomicilio = AgregarCampo(campos, "Domicilio (opcional)", 230, 150);
-            var txtTelefono = AgregarCampo(campos, "Teléfono (opcional)", 280, 30);
-            var txtCorreo = AgregarCampo(campos, "Correo electrónico (opcional)", 330, 254);
+            var txtDomicilio = AgregarCampo(campos, "Domicilio", 230, 150);
+            var txtTelefono = AgregarCampo(campos, "Teléfono", 280, 30);
+            var txtCorreo = AgregarCampo(campos, "Correo electrónico", 330, 254);
+            txtDni.PlaceholderText = "Hasta 8 dígitos";
+            txtTelefono.PlaceholderText = "Solo dígitos, sin +54 9";
 
             byte[]? fotoEnEdicion = null;
             var btnFoto = CrearBoton("Adjuntar foto carnet", 175);
@@ -511,52 +513,36 @@ namespace DesarrolloSocial
                     ? txtDni.Text.Trim()
                     : original!.Dni;
 
-                string nombre = txtNombre.Text.Trim();
-                string apellido = txtApellido.Text.Trim();
-
-                if (sePuedeCambiarDni &&
-                    (dni.Length == 0 || dni.Any(c => c < '0' || c > '9')))
-                {
-                    MessageBox.Show(this, "Ingresá el DNI solo con números y sin puntos.");
-                    txtDni.Focus();
-                    return;
-                }
-
-                if (nombre.Length == 0 || apellido.Length == 0)
-                {
-                    MessageBox.Show(this, "Completá el nombre y el apellido.");
-                    return;
-                }
-
-                if (cmbLocalidad.SelectedItem is not Localidad localidad)
-                {
-                    MessageBox.Show(this, "Elegí una localidad.");
-                    return;
-                }
-
-                string correo = txtCorreo.Text.Trim();
-                if (correo.Length > 0 &&
-                    (!System.Net.Mail.MailAddress.TryCreate(correo, out var direccion) ||
-                     !string.Equals(direccion.Address, correo, StringComparison.OrdinalIgnoreCase)))
-                {
-                    MessageBox.Show(this, "Ingresá un correo electrónico válido.");
-                    txtCorreo.Focus();
-                    return;
-                }
-
+                var localidad = cmbLocalidad.SelectedItem as Localidad;
                 var persona = new Beneficiario
                 {
                     Id = original?.Id ?? 0,
                     Dni = dni,
-                    Nombre = nombre,
-                    Apellido = apellido,
-                    LocalidadId = localidad.Id,
-                    Localidad = localidad.Nombre,
+                    Nombre = txtNombre.Text,
+                    Apellido = txtApellido.Text.Trim(),
+                    LocalidadId = localidad?.Id,
+                    Localidad = localidad?.Nombre ?? "Sin asignar",
                     Domicilio = txtDomicilio.Text.Trim(),
                     Telefono = txtTelefono.Text.Trim(),
-                    CorreoElectronico = correo,
+                    CorreoElectronico = txtCorreo.Text.Trim(),
                     Foto = fotoEnEdicion
                 };
+                if (ValidacionBeneficiario.Revisar(persona, sePuedeCambiarDni) is { } error)
+                {
+                    AvisoVisual.Mostrar(this, "Revisá los datos", error.Mensaje);
+                    Control campo = error.Campo switch
+                    {
+                        nameof(persona.Dni) => txtDni,
+                        nameof(persona.Nombre) => txtNombre,
+                        nameof(persona.Apellido) => txtApellido,
+                        nameof(persona.Localidad) => cmbLocalidad,
+                        nameof(persona.Domicilio) => txtDomicilio,
+                        nameof(persona.Telefono) => txtTelefono,
+                        _ => txtCorreo
+                    };
+                    campo.Focus();
+                    return;
+                }
 
                 panel.Enabled = false;
                 grilla.Enabled = false;

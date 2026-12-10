@@ -98,6 +98,9 @@ namespace DesarrolloSocial.Datos
 
         public async Task GuardarAsync(Beneficiario beneficiario)
         {
+            if (ValidacionBeneficiario.Revisar(beneficiario) is { } error)
+                throw new ArgumentException(error.Mensaje, nameof(beneficiario));
+
             using var conexion = CrearConexion();
             await conexion.OpenAsync();
 
@@ -115,6 +118,9 @@ namespace DesarrolloSocial.Datos
 
         public async Task ActualizarAsync(Beneficiario beneficiario, bool puedeEditarDni)
         {
+            if (ValidacionBeneficiario.Revisar(beneficiario, puedeEditarDni) is { } error)
+                throw new ArgumentException(error.Mensaje, nameof(beneficiario));
+
             using var conexion = CrearConexion();
             await conexion.OpenAsync();
 

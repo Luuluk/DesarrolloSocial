@@ -1,6 +1,6 @@
 # Sistema de Gestión de Asistencia Social de Guaminí
 
-Versión 1.1.3
+Versión 1.1.4
 
 Es una aplicación de escritorio para el área de Desarrollo Social de Guaminí. La hicimos como proyecto final de Programación Orientada a Objetos, a partir de una entrevista que sirvió para entender cómo se registran los pedidos de ayuda y cómo se les hace el seguimiento. Está hecha en C# con Windows Forms y MariaDB.
 
@@ -42,6 +42,7 @@ Estas dos cuentas se usan después de elegir el perfil dentro de la aplicación.
 ## Qué podés hacer
 
 - Crear, buscar y actualizar beneficiarios por nombre, apellido, DNI o localidad. En la ficha ves sus datos y el historial de pedidos.
+- Al crear una ficha, completá DNI (hasta 8 dígitos), nombre (solo letras, sin espacios), apellido (letras y espacios), localidad, domicilio, teléfono (solo dígitos, sin +54 9) y un correo válido. La foto carnet es opcional. Si editás una ficha anterior, completá los datos que falten antes de guardar. El Administrador puede corregir el DNI.
 - Cargar una solicitud indicando el tipo de ayuda y qué necesita la persona. Desde la ficha, el perfil **Empleado** puede aprobar o rechazar solicitudes pendientes, dejando el motivo.
 - Registrar una entrega para una solicitud aprobada. Cada solicitud admite una entrega.
 - Consultar **Solicitudes** y **Reportes** para filtrar pedidos y revisar los totales por estado.

@@ -15,9 +15,11 @@ WHERE NOT EXISTS (SELECT 1 FROM beneficiarios)
 
 SET @cargar_guamini = ROW_COUNT();
 
-INSERT INTO beneficiarios (dni, nombre, apellido, localidad_id, domicilio)
+INSERT INTO beneficiarios (dni, nombre, apellido, localidad_id, domicilio, telefono, correo_electronico)
 SELECT demo.dni, demo.nombre, demo.apellido, localidades.id,
-       CONCAT('Domicilio ficticio ', demo.numero)
+       CONCAT('Domicilio ficticio ', demo.numero),
+       LPAD(demo.numero, 10, '0'),
+       CONCAT('beneficiario', demo.numero, '@guamini.example')
 FROM (
     SELECT '99000001' AS dni, 'Abril' AS nombre, 'Acosta' AS apellido, 'Guaminí' AS localidad, 1 AS numero
     UNION ALL SELECT '99000002' AS dni, 'Agustín' AS nombre, 'Benítez' AS apellido, 'Casbas' AS localidad, 2 AS numero

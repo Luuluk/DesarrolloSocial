@@ -2,7 +2,6 @@
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Net.Mail;
 using System.Windows.Forms;
 using DesarrolloSocial.Datos;
 using DesarrolloSocial.Modelos;
@@ -42,7 +41,7 @@ namespace DesarrolloSocial.Vistas
                 control.TabIndex = fila;
                 tabla.Controls.Add(control, 1, fila);
             }
-            var dni = new TextBox { MaxLength = 20 };
+            var dni = new TextBox { MaxLength = 20, PlaceholderText = "Hasta 8 dígitos" };
             var nombre = new TextBox { MaxLength = 100 };
             var apellido = new TextBox { MaxLength = 100 };
             var localidad = new ComboBox
@@ -51,7 +50,7 @@ namespace DesarrolloSocial.Vistas
                 DisplayMember = nameof(Localidad.Nombre)
             };
             var domicilio = new TextBox { MaxLength = 150 };
-            var telefono = new TextBox { MaxLength = 30 };
+            var telefono = new TextBox { MaxLength = 30, PlaceholderText = "Solo dígitos, sin +54 9" };
             var correo = new TextBox { MaxLength = 254 };
             byte[]? foto = null;
             var btnFoto = new Button { Text = "Adjuntar foto carnet" };
@@ -96,28 +95,37 @@ namespace DesarrolloSocial.Vistas
             };
             guardar.Click += async (s, e) =>
             {
-                string numero = dni.Text.Trim();
-                string email = correo.Text.Trim();
-                if (numero.Length == 0 || numero.Any(c => c < '0' || c > '9'))
+                var elegida = localidad.SelectedItem as Localidad;
+                var persona = new Beneficiario
                 {
-                    AvisoVisual.Mostrar(this, "Revisá el DNI", "Ingresá solo números, sin puntos ni comas.");
-                    dni.Focus();
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(nombre.Text) || string.IsNullOrWhiteSpace(apellido.Text)
-                    || localidad.SelectedItem is not Localidad elegida)
+                    Dni = dni.Text.Trim(),
+                    Nombre = nombre.Text,
+                    Apellido = apellido.Text.Trim(),
+                    LocalidadId = elegida?.Id,
+                    Localidad = elegida?.Nombre ?? "Sin asignar",
+                    Domicilio = domicilio.Text.Trim(),
+                    Telefono = telefono.Text.Trim(),
+                    CorreoElectronico = correo.Text.Trim(),
+                    Foto = foto
+                };
+                if (ValidacionBeneficiario.Revisar(persona) is { } error)
                 {
-                    AvisoVisual.Mostrar(this, "Faltan datos", "Completá nombre, apellido y localidad.");
-                    return;
-                }
-                if (email.Length > 0 && (!MailAddress.TryCreate(email, out var direccion) ||
-                    !string.Equals(direccion.Address, email, StringComparison.OrdinalIgnoreCase)))
-                {
-                    AvisoVisual.Mostrar(this, "Revisá el correo", "Ingresá un correo válido o dejalo vacío.");
+                    AvisoVisual.Mostrar(this, "Revisá los datos", error.Mensaje);
+                    Control campo = error.Campo switch
+                    {
+                        nameof(persona.Dni) => dni,
+                        nameof(persona.Nombre) => nombre,
+                        nameof(persona.Apellido) => apellido,
+                        nameof(persona.Localidad) => localidad,
+                        nameof(persona.Domicilio) => domicilio,
+                        nameof(persona.Telefono) => telefono,
+                        _ => correo
+                    };
+                    campo.Focus();
                     return;
                 }
                 if (!AvisoVisual.Mostrar(this, "Confirmar DNI",
-                    $"Verificá que el DNI {numero} corresponda a {nombre.Text.Trim()} {apellido.Text.Trim()}.", true))
+                    $"Verificá que el DNI {persona.Dni} corresponda a {persona.Nombre} {persona.Apellido}.", true))
                 {
                     dni.Focus();
                     return;
@@ -127,18 +135,6 @@ namespace DesarrolloSocial.Vistas
                 tabla.Enabled = false;
                 try
                 {
-                    var persona = new Beneficiario
-                    {
-                        Dni = numero,
-                        Nombre = nombre.Text.Trim(),
-                        Apellido = apellido.Text.Trim(),
-                        LocalidadId = elegida.Id,
-                        Localidad = elegida.Nombre,
-                        Domicilio = domicilio.Text.Trim(),
-                        Telefono = telefono.Text.Trim(),
-                        CorreoElectronico = email,
-                        Foto = foto
-                    };
                     await repo.GuardarAsync(persona);
                     BeneficiarioCreado = persona;
                     guardando = false;
