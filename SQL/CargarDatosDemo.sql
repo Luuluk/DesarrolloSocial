@@ -101,4 +101,20 @@ JOIN tipos_ayuda AS t ON t.nombre = ELT(
 )
 WHERE @cargar_guamini = 1;
 
+-- Completa los contactos faltantes de fichas creadas por la carga de demostración.
+UPDATE beneficiarios
+SET telefono = CASE WHEN COALESCE(TRIM(telefono), '') = ''
+                    THEN LPAD(CAST(dni AS UNSIGNED) - 99000000, 10, '0')
+                    ELSE telefono END,
+    correo_electronico = CASE WHEN COALESCE(TRIM(correo_electronico), '') = ''
+                              THEN CONCAT('beneficiario', CAST(dni AS UNSIGNED) - 99000000, '@guamini.example')
+                              ELSE correo_electronico END
+WHERE dni REGEXP '^990000[0-9]{2}$'
+  AND dni BETWEEN '99000001' AND '99000050'
+  AND (
+      domicilio = CONCAT('Domicilio ficticio ', CAST(dni AS UNSIGNED) - 99000000)
+      OR EXISTS (SELECT 1 FROM cargas_demo WHERE nombre = 'beneficiarios_y_solicitudes_v1')
+  )
+  AND (COALESCE(TRIM(telefono), '') = '' OR COALESCE(TRIM(correo_electronico), '') = '');
+
 COMMIT;
