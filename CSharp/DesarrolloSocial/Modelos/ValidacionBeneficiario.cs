@@ -13,10 +13,10 @@ internal static class ValidacionBeneficiario
             yield return new(nameof(persona.Dni), "Ingresá hasta 8 dígitos.");
         if (!EsNombre(persona.Nombre))
             yield return new(nameof(persona.Nombre), string.IsNullOrWhiteSpace(persona.Nombre)
-                ? "Completá el nombre." : "Usá letras. Ejemplo: María José.");
+                ? "Completá el nombre." : "Empezá con mayúscula y seguí con minúsculas.");
         if (!EsNombre(persona.Apellido))
             yield return new(nameof(persona.Apellido), string.IsNullOrWhiteSpace(persona.Apellido)
-                ? "Completá el apellido." : "Usá letras. Ejemplo: De la Cruz.");
+                ? "Completá el apellido." : "Empezá con mayúscula y seguí con minúsculas.");
         if (persona.LocalidadId is null or <= 0)
             yield return new(nameof(persona.Localidad), "Elegí una localidad.");
         if (string.IsNullOrWhiteSpace(persona.Domicilio))
