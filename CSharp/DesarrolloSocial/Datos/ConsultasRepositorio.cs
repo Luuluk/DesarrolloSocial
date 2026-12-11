@@ -146,38 +146,4 @@ internal static class ConsultasRepositorio
 
         return filas;
     }
-
-    internal static async Task<(
-        long Pendientes, long Aprobadas, long Rechazadas, long Total)> LeerResumenAsync(
-            DateTime inicio, DateTime finExclusivo)
-    {
-        using var conexion = BeneficiarioRepositorio.CrearConexion();
-        await conexion.OpenAsync();
-
-        const string sql = @"
-            SELECT COUNT(CASE WHEN estado = 'Pendiente' THEN 1 END),
-                   COUNT(CASE WHEN estado = 'Aprobada' THEN 1 END),
-                   COUNT(CASE WHEN estado = 'Rechazada' THEN 1 END),
-                   COUNT(*)
-            FROM solicitudes
-            WHERE fecha >= @inicio
-              AND fecha < @finExclusivo";
-
-        using var comando = new MySqlCommand(sql, conexion);
-        comando.Parameters.AddWithValue("@inicio", inicio);
-        comando.Parameters.AddWithValue("@finExclusivo", finExclusivo);
-
-        using var lector = await comando.ExecuteReaderAsync();
-
-        if (!await lector.ReadAsync())
-        {
-            throw new InvalidOperationException("La consulta no devolvió el resumen.");
-        }
-
-        return (
-            lector.GetInt64(0),
-            lector.GetInt64(1),
-            lector.GetInt64(2),
-            lector.GetInt64(3));
-    }
 }

@@ -382,28 +382,28 @@ namespace DesarrolloSocial
                 }
             };
 
-            void AbrirPanel(Beneficiario? persona)
+            void AbrirPanel(Beneficiario persona)
             {
                 avisos.Limpiar();
                 personaEnEdicion = persona;
-                fotoEnEdicion = persona?.Foto;
+                fotoEnEdicion = persona.Foto;
                 btnFoto.Text = fotoEnEdicion is null ? "Adjuntar foto carnet" : "Cambiar foto carnet";
-                btnEliminarPersona.Visible = puedeEditarDni && persona is not null;
-                bool dniBloqueado = persona is not null && !puedeEditarDni;
+                btnEliminarPersona.Visible = puedeEditarDni;
+                bool dniBloqueado = !puedeEditarDni;
 
-                panel.Text = persona is null ? "Nuevo beneficiario" : "Editar beneficiario";
+                panel.Text = "Editar beneficiario";
                 lblDni.Text = dniBloqueado ? "DNI (bloqueado)" : "DNI";
                 txtDni.Enabled = !dniBloqueado;
-                txtDni.Text = persona?.Dni ?? string.Empty;
-                txtNombre.Text = persona?.Nombre ?? string.Empty;
-                txtApellido.Text = persona?.Apellido ?? string.Empty;
-                txtDomicilio.Text = persona?.Domicilio ?? string.Empty;
-                txtTelefono.Text = persona?.Telefono ?? string.Empty;
-                txtCorreo.Text = persona?.CorreoElectronico ?? string.Empty;
+                txtDni.Text = persona.Dni;
+                txtNombre.Text = persona.Nombre;
+                txtApellido.Text = persona.Apellido;
+                txtDomicilio.Text = persona.Domicilio;
+                txtTelefono.Text = persona.Telefono;
+                txtCorreo.Text = persona.CorreoElectronico;
 
                 cmbLocalidad.SelectedIndex = -1;
 
-                if (persona?.LocalidadId is int localidadId)
+                if (persona.LocalidadId is int localidadId)
                 {
                     cmbLocalidad.SelectedValue = localidadId;
                 }
@@ -529,17 +529,14 @@ namespace DesarrolloSocial
 
             btnGuardar.Click += async (sender, e) =>
             {
-                var original = personaEnEdicion;
-                bool sePuedeCambiarDni = original is null || puedeEditarDni;
-                string dni = sePuedeCambiarDni
-                    ? txtDni.Text.Trim()
-                    : original!.Dni;
+                if (personaEnEdicion is not { } original)
+                    return;
 
                 var localidad = cmbLocalidad.SelectedItem as Localidad;
                 var persona = new Beneficiario
                 {
-                    Id = original?.Id ?? 0,
-                    Dni = dni,
+                    Id = original.Id,
+                    Dni = puedeEditarDni ? txtDni.Text.Trim() : original.Dni,
                     Nombre = txtNombre.Text,
                     Apellido = txtApellido.Text.Trim(),
                     LocalidadId = localidad?.Id,
@@ -549,7 +546,7 @@ namespace DesarrolloSocial
                     CorreoElectronico = txtCorreo.Text.Trim(),
                     Foto = fotoEnEdicion
                 };
-                if (avisos.Mostrar(ValidacionBeneficiario.Revisar(persona, sePuedeCambiarDni)))
+                if (avisos.Mostrar(ValidacionBeneficiario.Revisar(persona, puedeEditarDni)))
                     return;
 
                 panel.Enabled = false;
@@ -557,24 +554,16 @@ namespace DesarrolloSocial
 
                 try
                 {
-                    if (original is null)
-                    {
-                        await repositorio.GuardarAsync(persona);
-                        beneficiarios.Add(persona);
-                    }
-                    else
-                    {
-                        await repositorio.ActualizarAsync(persona, puedeEditarDni);
-                        original.Dni = persona.Dni;
-                        original.Nombre = persona.Nombre;
-                        original.Apellido = persona.Apellido;
-                        original.LocalidadId = persona.LocalidadId;
-                        original.Localidad = persona.Localidad;
-                        original.Domicilio = persona.Domicilio;
-                        original.Telefono = persona.Telefono;
-                        original.CorreoElectronico = persona.CorreoElectronico;
-                        original.Foto = persona.Foto;
-                    }
+                    await repositorio.ActualizarAsync(persona, puedeEditarDni);
+                    original.Dni = persona.Dni;
+                    original.Nombre = persona.Nombre;
+                    original.Apellido = persona.Apellido;
+                    original.LocalidadId = persona.LocalidadId;
+                    original.Localidad = persona.Localidad;
+                    original.Domicilio = persona.Domicilio;
+                    original.Telefono = persona.Telefono;
+                    original.CorreoElectronico = persona.CorreoElectronico;
+                    original.Foto = persona.Foto;
 
                     if (!IsDisposed)
                     {

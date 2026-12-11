@@ -61,10 +61,10 @@ namespace DesarrolloSocial.Vistas
         private bool ocupado;
         private readonly bool esAdministrador;
 
-        public FrmReportes(bool soloGraficos = false, bool esAdministrador = false)
+        public FrmReportes(bool esAdministrador = false)
         {
             this.esAdministrador = esAdministrador;
-            Text = soloGraficos ? "Gráficos de ayudas" : "Reportes";
+            Text = "Reportes";
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(930, 635);
             MinimumSize = new Size(800, 520);
@@ -145,8 +145,8 @@ namespace DesarrolloSocial.Vistas
             contenido.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             contenido.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             contenido.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            contenido.RowStyles.Add(new RowStyle(SizeType.Percent, soloGraficos ? 42 : 58));
-            contenido.RowStyles.Add(new RowStyle(SizeType.Percent, soloGraficos ? 58 : 42));
+            contenido.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
+            contenido.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
             contenido.Controls.Add(filtros, 0, 0);
             contenido.Controls.Add(acciones, 0, 1);
             contenido.Controls.Add(tabla, 0, 2);
